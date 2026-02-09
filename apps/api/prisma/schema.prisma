@@ -1,0 +1,71 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  name         String
+  password     String
+  role         Role     @default(USER)
+  refreshToken String?
+  tokenVersion Int      @default(0)
+  createdAt    DateTime @default(now())
+
+  entitlements Entitlement[]
+  progress     Progress[]
+}
+
+model Course {
+  id        String   @id @default(uuid())
+  title     String
+  createdAt DateTime @default(now())
+
+  lessons      Lesson[]
+  entitlements Entitlement[]
+}
+
+model Lesson {
+  id        String   @id @default(uuid())
+  courseId  String
+  title     String
+  videoId   String
+  createdAt DateTime @default(now())
+
+  course   Course     @relation(fields: [courseId], references: [id])
+  progress Progress[]
+}
+
+model Entitlement {
+  id        String   @id @default(uuid())
+  userId    String
+  courseId  String
+  createdAt DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id])
+  course Course @relation(fields: [courseId], references: [id])
+
+  @@unique([userId, courseId])
+}
+
+model Progress {
+  userId    String
+  lessonId  String
+  position  Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  user   User   @relation(fields: [userId], references: [id])
+  lesson Lesson @relation(fields: [lessonId], references: [id])
+
+  @@id([userId, lessonId])
+}

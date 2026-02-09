@@ -7,5 +7,32 @@ yarn-debug.log*
 yarn-error.log*
 /.pnp
 .pnp.js
+# node
+
 
 .vscode/*
+
+# IDE
+.idea/
+.vscode/
+
+# build
+dist/
+*.js
+*.map
+
+# prisma generated
+apps/api/generated/
+
+# env
+.env
+.env.*
+
+# node
+node_modules/
+
+# turbo
+.turbo/
+
+# locks (оставляем только pnpm)
+package-lock.json
