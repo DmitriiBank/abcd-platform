@@ -13,59 +13,55 @@ enum Role {
 }
 
 model User {
-  id           String   @id @default(uuid())
-  email        String   @unique
+  id           String     @id @default(uuid())
+  email        String     @unique
   name         String
   password     String
-  role         Role     @default(USER)
+  role         Role       @default(USER)
   refreshToken String?
-  tokenVersion Int      @default(0)
-  createdAt    DateTime @default(now())
-
-  entitlements Entitlement[]
-  progress     Progress[]
+  tokenVersion Int        @default(0)
+  purchases    Purchase[]
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
 }
 
 model Course {
-  id        String   @id @default(uuid())
-  title     String
-  createdAt DateTime @default(now())
+  id          String  @id @default(uuid())
+  title       String
+  slug        String  @unique
+  description String
+  price       Int // в агоротах / центах
+  isFree      Boolean @default(false)
+  isPublished Boolean @default(false)
 
-  lessons      Lesson[]
-  entitlements Entitlement[]
+  lessons   Lesson[]
+  purchases Purchase[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model Lesson {
-  id        String   @id @default(uuid())
-  courseId  String
-  title     String
-  videoId   String
-  createdAt DateTime @default(now())
+  id           String  @id @default(uuid())
+  title        String
+  order        Int
+  videoAssetId String // ID видео в Mux / Cloudflare
+  isFree       Boolean @default(false)
 
-  course   Course     @relation(fields: [courseId], references: [id])
-  progress Progress[]
+  courseId String
+  course   Course @relation(fields: [courseId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
-model Entitlement {
-  id        String   @id @default(uuid())
-  userId    String
-  courseId  String
-  createdAt DateTime @default(now())
+model Purchase {
+  id       String @id @default(uuid())
+  userId   String
+  courseId String
 
   user   User   @relation(fields: [userId], references: [id])
   course Course @relation(fields: [courseId], references: [id])
 
-  @@unique([userId, courseId])
-}
-
-model Progress {
-  userId    String
-  lessonId  String
-  position  Int      @default(0)
-  updatedAt DateTime @updatedAt
-
-  user   User   @relation(fields: [userId], references: [id])
-  lesson Lesson @relation(fields: [lessonId], references: [id])
-
-  @@id([userId, lessonId])
+  createdAt DateTime @default(now())
 }

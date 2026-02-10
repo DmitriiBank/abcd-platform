@@ -170,7 +170,9 @@ export class AuthService {
     private async generateTokens(id: string) {
         const user = await this.prismaService.user.findUnique({
             where: { id },
-            select: { tokenVersion: true },
+            select: {
+                role: true,
+                tokenVersion: true },
         });
 
         if (!user) {
@@ -179,6 +181,7 @@ export class AuthService {
 
         const payload: JwtPayload = {
             sub: id,
+            role: user.role,
             tokenVersion: user.tokenVersion,
         };
 

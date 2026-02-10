@@ -5,13 +5,18 @@ import { AuthModule } from './auth/auth.module';
 import { UserModule } from './user/user.module';
 import {ConfigModule} from "@nestjs/config";
 import {PrismaModule} from "./prisma/prisma.module";
+import { CourseModule } from './course/course.module';
+import { LessonModule } from './lesson/lesson.module';
+import { PurchaseModule } from './purchase/purchase.module';
+import { AccessModule } from './access/access.module';
+import { VideoModule } from './video/video.module';
 
 @Module({
   imports: [ ConfigModule.forRoot({
     isGlobal: true,
   }),
     PrismaModule,
-    AuthModule, UserModule],
+    AuthModule, UserModule, CourseModule, LessonModule, PurchaseModule, AccessModule, VideoModule],
   controllers: [AppController],
   providers: [AppService],
 })

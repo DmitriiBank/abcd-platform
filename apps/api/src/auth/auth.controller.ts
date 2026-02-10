@@ -25,6 +25,7 @@ import {Authorization} from '../common/decorators/authorization.decorator';
 import {CurrentUser} from '../common/decorators/authorized.decorator';
 
 import {UserResponseDto} from './dto/user-response.dto';
+import {Role} from "@prisma/client";
 
 @Controller('auth')
 export class AuthController {
@@ -104,7 +105,7 @@ export class AuthController {
     }
 
     @ApiOperation({summary: 'User logout'})
-    @Authorization()
+    @Authorization(Role.USER, Role.ADMIN)
     @Post('logout')
     @HttpCode(HttpStatus.OK)
     async logout(
@@ -114,7 +115,7 @@ export class AuthController {
         return this.authService.logout(res, id);
     }
 
-    @Authorization()
+    @Authorization(Role.USER, Role.ADMIN)
     @Get('me')
     @HttpCode(HttpStatus.OK)
     async me(

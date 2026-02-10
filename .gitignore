@@ -36,3 +36,5 @@ node_modules/
 
 # locks (оставляем только pnpm)
 package-lock.json
+
+*.tsbuildinfo
