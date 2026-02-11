@@ -5,6 +5,12 @@ export function logger(
   res: Response,
   next: NextFunction,
 ) {
-  console.log('Request', req.method + ' ' + req.url);
+  const start = Date.now();
+    res.on('finish', () => {
+      const duration = Date.now() - start;
+      console.log(
+         `${req.method} ${req.url} ${res.statusCode} - ${duration}ms`,
+      );
+    });
   next();
 }

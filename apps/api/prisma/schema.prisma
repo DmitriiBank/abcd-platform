@@ -53,15 +53,51 @@ model Lesson {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@unique([courseId, order])
+}
+
+enum PurchaseStatus {
+  PENDING
+  PAID
+  FAILED
+  CANCELED
+  REFUNDED
+}
+
+enum PaymentProvider {
+  STRIPE
+  PAYPAL
+  CLOUDPAYMENTS
+  TRNZILA // если захочешь Израиль (пример)
+  OTHER
 }
 
 model Purchase {
-  id       String @id @default(uuid())
+  id String @id @default(uuid())
+
   userId   String
   courseId String
+
+  amount   Int
+  currency String @default("USD")
+
+  status   PurchaseStatus  @default(PENDING)
+  provider PaymentProvider
+
+  providerPaymentId  String? // payment_intent / charge / invoice id
+  providerSessionId  String? // checkout session id (если Stripe Checkout)
+  providerCustomerId String?
+
+  idempotencyKey String? @unique
 
   user   User   @relation(fields: [userId], references: [id])
   course Course @relation(fields: [courseId], references: [id])
 
   createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, courseId], name: "userId_courseId")
+  @@index([courseId, createdAt])
+  @@index([userId, createdAt])
 }

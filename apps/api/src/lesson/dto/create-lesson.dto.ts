@@ -1,13 +1,12 @@
 import {ApiProperty} from '@nestjs/swagger';
 import {
     IsBoolean,
-    IsEmail,
-    IsInt,
-    IsNotEmpty, IsOptional,
+    IsNotEmpty,
+    IsOptional,
     IsString,
-    MaxLength,
-    Min
+    MaxLength
 } from "class-validator";
+import {Type} from "class-transformer";
 
 export class CreateLessonDto {
 
@@ -22,14 +21,6 @@ export class CreateLessonDto {
     title: string;
 
     @ApiProperty({
-        description: 'Lesson order',
-        example: 100,
-    })
-    @IsInt({ message: 'Order must be an integer' })
-    @Min(0, { message: 'Order must be >= 0' })
-    order: number;
-
-    @ApiProperty({
         description: 'Video-link',
         example: '',
     })
@@ -39,6 +30,7 @@ export class CreateLessonDto {
 
     @ApiProperty({ example: false, required: false })
     @IsOptional()
+    @Type(() => Boolean)
     @IsBoolean()
     isFree?: boolean;
 }

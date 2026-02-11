@@ -17,7 +17,10 @@ export class AccessService {
             select: {
                 isFree: true,
                 purchases: {
-                    where: {userId},
+                    where: {
+                        userId,
+                        status: 'PAID'
+                    },
                     select: {id: true}
                 }
             }
@@ -47,7 +50,8 @@ export class AccessService {
                         id: true,
                         isFree: true,
                         purchases: {
-                            where: {userId},
+                            where: {userId,
+                            status: 'PAID'},
                             select: {id: true},
                         },
                     },

@@ -1,5 +1,5 @@
 import { Injectable, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
-import { PrismaClient } from '@prisma/client';
+import {Prisma, PrismaClient } from '@prisma/client';
 
 @Injectable()
 export class PrismaService
@@ -7,8 +7,9 @@ export class PrismaService
     implements OnModuleInit, OnModuleDestroy
 {
   constructor() {
+    const logs: Prisma.LogLevel[] = process.env.NODE_ENV === 'development' ? ['query', 'info', 'warn', 'error'] : ['warn', 'error'];
     super({
-      log: ['query', 'info', 'warn', 'error'],
+      log: logs,
     });
   }
 
