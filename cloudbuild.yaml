@@ -1,0 +1,63 @@
+substitutions:
+  _REGION: europe-west1
+  _AR_REPOSITORY: abcd-containers
+  _IMAGE_NAME: abcd-api
+  _SERVICE_NAME: abcd-api-prod
+  _RUNTIME_SERVICE_ACCOUNT: abcd-api-runtime@example-project.iam.gserviceaccount.com
+  _CLOUDSQL_INSTANCE: example-project:europe-west1:abcd-pg-prod
+  _ENV_VARS: ^##^NODE_ENV=production##PORT=3000##LOG_LEVEL=info##COOKIE_DOMAIN=.example.com##CORS_ORIGIN=https://example.com,https://www.example.com##VIDEO_PROVIDER=mock##APP_PUBLIC_URL=https://api.example.com
+  _SECRET_ENV_VARS: DATABASE_URL=abcd-database-url:latest,JWT_ACCESS_SECRET=abcd-jwt-access-secret:latest,JWT_REFRESH_SECRET=abcd-jwt-refresh-secret:latest,STRIPE_SECRET_KEY=abcd-stripe-secret-key:latest,STRIPE_WEBHOOK_SECRET=abcd-stripe-webhook-secret:latest,RESEND_API_KEY=abcd-resend-api-key:latest,EMAIL_FROM=abcd-email-from:latest,ADMIN_EMAIL=abcd-admin-email:latest,TELEGRAM_BOT_TOKEN=abcd-telegram-bot-token:latest,TELEGRAM_WEBHOOK_SECRET=abcd-telegram-webhook-secret:latest,TELEGRAM_ADMIN_CHAT_ID=abcd-telegram-admin-chat-id:latest
+  _MIN_INSTANCES: "0"
+  _MAX_INSTANCES: "10"
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+
+steps:
+  - name: gcr.io/cloud-builders/docker
+    id: build-image
+    args:
+      - build
+      - -f
+      - apps/api/Dockerfile
+      - -t
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPOSITORY}/${_IMAGE_NAME}:$COMMIT_SHA
+      - .
+
+  - name: gcr.io/cloud-builders/docker
+    id: push-image
+    args:
+      - push
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPOSITORY}/${_IMAGE_NAME}:$COMMIT_SHA
+
+  - name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    id: deploy-cloud-run
+    entrypoint: bash
+    args:
+      - -ceu
+      - |
+        gcloud run deploy "${_SERVICE_NAME}" \
+          --image "${_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPOSITORY}/${_IMAGE_NAME}:$COMMIT_SHA" \
+          --region "${_REGION}" \
+          --platform managed \
+          --allow-unauthenticated \
+          --port 3000 \
+          --service-account "${_RUNTIME_SERVICE_ACCOUNT}" \
+          --set-cloudsql-instances "${_CLOUDSQL_INSTANCE}" \
+          --set-env-vars "${_ENV_VARS}" \
+          --set-secrets "${_SECRET_ENV_VARS}" \
+          --min-instances "${_MIN_INSTANCES}" \
+          --max-instances "${_MAX_INSTANCES}"
+
+  - name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    id: smoke-test
+    entrypoint: bash
+    args:
+      - -ceu
+      - |
+        SERVICE_URL="$(gcloud run services describe "${_SERVICE_NAME}" --region "${_REGION}" --format='value(status.url)')"
+        curl -fsS "${SERVICE_URL}/health"
+        curl -fsS "${SERVICE_URL}/ready"
+
+images:
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPOSITORY}/${_IMAGE_NAME}:$COMMIT_SHA
