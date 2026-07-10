@@ -12,6 +12,43 @@ enum Role {
   ADMIN
 }
 
+enum CourseFormat {
+  ONLINE
+  LIVE
+  RECORDED
+  INDIVIDUAL
+  GROUP
+}
+
+enum CourseLevel {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+  ALL_LEVELS
+}
+
+enum LeadStatus {
+  NEW
+  IN_PROGRESS
+  WON
+  LOST
+}
+
+// Заявка с сайта (форма консультации / записи).
+model Lead {
+  id        String     @id @default(uuid())
+  name      String
+  contact   String
+  message   String?
+  source    String     @default("site")
+  status    LeadStatus @default(NEW)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  @@index([status, createdAt])
+  @@index([createdAt])
+}
+
 model User {
   id           String     @id @default(uuid())
   email        String     @unique
@@ -30,15 +67,109 @@ model Course {
   title       String
   slug        String  @unique
   description String
-  price       Int // в агоротах / центах
+  price       Int // минимальные единицы валюты (копейки / агороты / центы)
   isFree      Boolean @default(false)
   isPublished Boolean @default(false)
 
+  // --- Маркетинговые поля прайс-листа (из PDF) ---
+  subtitle         String? // например "START · PRO · MASTER"
+  shortDescription String?
+  category         String?
+  format           CourseFormat @default(ONLINE)
+  level            CourseLevel  @default(ALL_LEVELS)
+  language         String       @default("ru")
+  currency         String       @default("RUB")
+  durationHours    Int? // суммарные часы программы
+  groupSize        String? // например "До 3 человек"
+  coverImageUrl    String?
+  oldPrice         Int? // цена до скидки, минимальные единицы
+  discountLabel    String? // например "Спец-цена первого потока"
+  startDate        DateTime? // старт ближайшего потока / когорты
+
+  // Структурированные блоки лендинга (списки строк / объектов)
+  audience     Json? // [{ who, what }]
+  outcomes     Json? // string[]
+  includes     Json? // string[]
+  requirements Json? // string[]
+  paymentTerms Json? // string[]
+
   lessons   Lesson[]
   purchases Purchase[]
+  modules   CourseModule[]
+  packages  CoursePackage[]
+  addOns    AddOnService[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([createdAt])
+  @@index([category])
+}
+
+// Ценовой модуль курса (START / PRO / MASTER) — отдельно покупаемый уровень.
+model CourseModule {
+  id      String @id @default(uuid())
+  courseId String
+  course   Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  name     String // START / PRO / MASTER
+  slug     String
+  order    Int
+  price    Int
+  oldPrice Int?
+  meta     String? // "8 занятий · 24 часа"
+  tagline  String?
+  topics   Json? // string[]
+  result   String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([courseId, slug])
+  @@unique([courseId, order])
+  @@index([courseId])
+}
+
+// Пакетное предложение (связка модулей со скидкой), в т.ч. featured-оффер.
+model CoursePackage {
+  id       String @id @default(uuid())
+  courseId String
+  course   Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  name        String
+  slug        String
+  description String?
+  meta        String? // "24 занятия · 72 часа"
+  price       Int
+  oldPrice    Int?
+  savings     Int?
+  isFeatured  Boolean @default(false)
+  badge       String? // "★ Первый поток · спец-цена"
+  note        String?
+  moduleSlugs Json? // string[] — состав пакета
+  order       Int     @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([courseId, slug])
+  @@index([courseId])
+}
+
+// Дополнительная услуга (пробное занятие, консультация и т.д.).
+model AddOnService {
+  id       String @id @default(uuid())
+  courseId String
+  course   Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  title String
+  price Int
+  order Int    @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([courseId])
 }
 
 model Lesson {
@@ -49,7 +180,7 @@ model Lesson {
   isFree       Boolean @default(false)
 
   courseId String
-  course   Course @relation(fields: [courseId], references: [id])
+  course   Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -69,7 +200,7 @@ enum PaymentProvider {
   STRIPE
   PAYPAL
   CLOUDPAYMENTS
-  TRNZILA // если захочешь Израиль (пример)
+  TRNZILA
   OTHER
 }
 
@@ -83,16 +214,18 @@ model Purchase {
   currency String @default("USD")
 
   status   PurchaseStatus  @default(PENDING)
-  provider PaymentProvider
+  provider PaymentProvider @default(OTHER)
 
-  providerPaymentId  String? // payment_intent / charge / invoice id
+  providerPaymentId  String? @unique // payment_intent / charge / invoice id
   providerSessionId  String? // checkout session id (если Stripe Checkout)
   providerCustomerId String?
 
-  idempotencyKey String? @unique
+  paidAt DateTime?
 
-  user   User   @relation(fields: [userId], references: [id])
-  course Course @relation(fields: [courseId], references: [id])
+  idempotencyKey String @unique
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -100,4 +233,5 @@ model Purchase {
   @@unique([userId, courseId], name: "userId_courseId")
   @@index([courseId, createdAt])
   @@index([userId, createdAt])
+  @@index([status])
 }

@@ -13,9 +13,9 @@ export class RegisterRequestDto {
     example: 'John Doe',
     maxLength: 50,
   })
-  @IsString({message: 'Name must be a string'})
-  @IsNotEmpty({message: 'Name cannot be empty'})
-  @MaxLength(50, {message: 'Name must be less than 50 characters'})
+  @IsString({ message: 'Name must be a string' })
+  @IsNotEmpty({ message: 'Name cannot be empty' })
+  @MaxLength(50, { message: 'Name must be less than 50 characters' })
   name!: string;
 
   @ApiProperty({

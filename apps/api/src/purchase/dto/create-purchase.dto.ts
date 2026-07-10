@@ -1,4 +1,7 @@
-export class CreatePurchaseDto {
-    provider: 'STRIPE' | 'PAYPAL' | 'CLOUDPAYMENTS' | 'OTHER';
-    currency?: string; // ILS/USD/RUB
+import { PaymentProvider } from '@prisma/client';
+
+export class WebhookDto {
+  purchaseId: string;
+  providerPaymentId: string;
+  provider: PaymentProvider;
 }
