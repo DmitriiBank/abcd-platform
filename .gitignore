@@ -1,6 +1,11 @@
 /tmp
 /out-tsc
 
+.DS_Store
+/.pnpm-store/
+coverage/
+.claude/settings.local.json
+
 /node_modules
 npm-debug.log*
 yarn-debug.log*
